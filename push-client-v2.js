@@ -1,4 +1,4 @@
-﻿/* ============================================
+/* ============================================
    BASPAR PLASTICS - Push Client (Supabase) - v2
    ============================================ */
 
@@ -6,6 +6,7 @@ const VAPID_PUBLIC_KEY = 'BJvIp59Ma5kGlCAvnez-2p75YXQhJgjg-3X44VNo3K9hCmUOI22DeV
 
 let PUSH_SUBSCRIPTION = null;
 
+// ===== ثبت Service Worker =====
 async function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) {
     console.warn('[PUSH] Service Worker پشتیبانی نمی‌شود');
@@ -21,31 +22,33 @@ async function registerServiceWorker() {
   }
 }
 
+// ===== درخواست اجازه =====
 async function requestPushPermission() {
   if (!('Notification' in window)) {
-    if (typeof toast === 'function') toast('❌ مرورگر شما از نوتیفیکیشن پشتیبانی نمی‌کند', 'err');
+    toast('❌ مرورگر شما از نوتیفیکیشن پشتیبانی نمی‌کند', 'err');
     return false;
   }
   if (Notification.permission === 'granted') return true;
   if (Notification.permission === 'denied') {
-    if (typeof toast === 'function') toast('❌ نوتیفیکیشن بلاک شده. از تنظیمات مرورگر فعال کنید', 'err');
+    toast('❌ نوتیفیکیشن بلاک شده. از تنظیمات مرورگر فعال کنید', 'err');
     return false;
   }
   const perm = await Notification.requestPermission();
   return perm === 'granted';
 }
 
+// ===== فعال‌سازی Push =====
 async function enablePushNotifications() {
   try {
     const granted = await requestPushPermission();
     if (!granted) {
-      if (typeof toast === 'function') toast('❌ اجازه نوتیفیکیشن داده نشد', 'err');
+      toast('❌ اجازه نوتیفیکیشن داده نشد', 'err');
       return false;
     }
 
     const reg = await registerServiceWorker();
     if (!reg) {
-      if (typeof toast === 'function') toast('❌ ثبت Service Worker شکست خورد', 'err');
+      toast('❌ ثبت Service Worker شکست خورد', 'err');
       return false;
     }
     await navigator.serviceWorker.ready;
@@ -57,10 +60,11 @@ async function enablePushNotifications() {
       await saveSubscriptionToSupabase(subscription);
       localStorage.setItem('push_enabled', '1');
       updatePushButton();
-      if (typeof toast === 'function') toast('اشتراک شما از قبل فعال است', 'info');
+      toast('اشتراک شما از قبل فعال است', 'info');
       return true;
     }
 
+    // ساخت اشتراک جدید با کلید ثابت
     subscription = await reg.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
@@ -70,17 +74,18 @@ async function enablePushNotifications() {
     await saveSubscriptionToSupabase(subscription);
 
     console.log('[PUSH] ✅ فعال شد');
-    if (typeof toast === 'function') toast('✅ نوتیفیکیشن فعال شد', 'ok');
+    toast('✅ نوتیفیکیشن فعال شد', 'ok');
     localStorage.setItem('push_enabled', '1');
     updatePushButton();
     return true;
   } catch (err) {
     console.error('[PUSH] خطا:', err);
-    if (typeof toast === 'function') toast('❌ خطا در فعال‌سازی: ' + err.message, 'err');
+    toast('❌ خطا در فعال‌سازی: ' + err.message, 'err');
     return false;
   }
 }
 
+// ===== ذخیره اشتراک در Supabase =====
 async function saveSubscriptionToSupabase(subscription) {
   if (typeof USER === 'undefined' || !USER) {
     console.warn('[PUSH] USER وجود ندارد');
@@ -109,6 +114,7 @@ async function saveSubscriptionToSupabase(subscription) {
   }
 }
 
+// ===== غیرفعال‌سازی =====
 async function disablePushNotifications() {
   try {
     const reg = await navigator.serviceWorker.ready;
@@ -127,12 +133,13 @@ async function disablePushNotifications() {
     }
     localStorage.removeItem('push_enabled');
     updatePushButton();
-    if (typeof toast === 'function') toast('🔕 نوتیفیکیشن غیرفعال شد', 'ok');
+    toast('🔕 نوتیفیکیشن غیرفعال شد', 'ok');
   } catch (err) {
     console.error('[PUSH] خطا:', err);
   }
 }
 
+// ===== بررسی وضعیت =====
 async function checkPushStatus() {
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
   try {
@@ -144,6 +151,7 @@ async function checkPushStatus() {
   }
 }
 
+// ===== آپدیت دکمه =====
 async function updatePushButton() {
   const btn = document.getElementById('pushToggleBtn');
   if (!btn) return;
@@ -159,6 +167,7 @@ async function updatePushButton() {
   }
 }
 
+// ===== Helpers =====
 function urlBase64ToUint8Array(base64String) {
   const padding = '='.repeat((4 - base64String.length % 4) % 4);
   const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
@@ -170,6 +179,7 @@ function urlBase64ToUint8Array(base64String) {
   return outputArray;
 }
 
+// ===== Re-subscribe خودکار =====
 async function autoReSubscribe() {
   try {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;

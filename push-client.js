@@ -59,9 +59,7 @@ async function enablePushNotifications() {
     await navigator.serviceWorker.ready;
 
     // ۳. گرفتن VAPID key
-    const vapidRes = await fetch(`${PUSH_SERVER}/vapid-public-key`);
-    const vapidData = await vapidRes.json();
-    const publicKey = vapidData.publicKey;
+const VAPID_PUBLIC_KEY = 'BJvIp59Ma5kGlCAvnez-2p75YXQhJgjg-3X44VNo3K9hCmUOI22DeVm8b1B07akXb-hj94wICsWLQ26ocr8tSbc';
 
     // ۴. Subscribe
     const subscription = await reg.pushManager.subscribe({
